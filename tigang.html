@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>记得提肛</title>
+    <style>
+        :root {
+            --bg: #f8f9fa;
+            --card-bg: #ffffff;
+            --accent: #e3f2fd;
+            --text-blue: #007aff;
+            --border-radius: 16px;
+            --danger: #ff3b30; /* 清空按钮颜色 */
+        }
+        body { font-family: -apple-system, sans-serif; background: var(--bg); margin: 0; padding: 30px; color: #333; overflow-x: hidden; }
+        
+        .wrapper {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 30px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* 历史日志板块 */
+        .history-card {
+            background: var(--card-bg);
+            border-radius: var(--border-radius);
+            padding: 20px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+            height: calc(100vh - 100px);
+            display: flex;
+            flex-direction: column;
+            position: sticky;
+            top: 30px;
+        }
+
+        /* 清空按钮样式 */
+        .clear-btn {
+            background: none;
+            border: 1px solid #eee;
+            color: #ccc;
+            padding: 8px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            margin-top: 10px;
+            transition: all 0.2s;
+        }
+        .clear-btn:hover { color: var(--danger); border-color: var(--danger); background: #fff5f5; }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 1fr 1fr;
+            gap: 25px;
+            align-content: center;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: var(--border-radius);
+            padding: 30px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            min-height: 250px;
+        }
+
+        h2 { font-size: 1.1rem; color: #aaa; margin: 0 0 20px 0; width: 100%; text-align: center; }
+
+        .tile-grid {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 12px;
+            width: 100%;
+        }
+
+        .tile {
+            background: var(--accent);
+            color: var(--text-blue);
+            border: none;
+            border-radius: 10px;
+            padding: 15px 20px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            min-width: 100px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .tile:hover { background: #d1e9ff; }
+        .tile:active { transform: scale(0.95); }
+        .tile.selected { background: var(--text-blue); color: white; }
+
+        .sub-panel {
+            display: none;
+            width: 100%;
+            margin-top: 20px;
+            animation: fadeIn 0.3s ease;
+        }
+        textarea {
+            width: 100%; border: 1px solid #eee; border-radius: 10px;
+            padding: 12px; margin-top: 15px; box-sizing: border-box; resize: none; font-size: 1rem;
+        }
+
+        .log-list { flex: 1; overflow-y: auto; margin-top: 15px; }
+        .log-item { padding: 12px 0; border-bottom: 1px solid #f5f5f5; font-size: 0.9rem; }
+        .log-time { color: #ccc; font-size: 0.75rem; margin-bottom: 3px; }
+
+        @media (max-width: 900px) {
+            .wrapper { grid-template-columns: 1fr; }
+            .main-content { grid-template-columns: 1fr; }
+            .history-card { order: 2; height: 500px; position: static; }
+        }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    </style>
+</head>
+<body>
+
+    <div class="wrapper">
+        <div class="card history-card">
+            <h2>📜 记录清单</h2>
+            <div id="logs" class="log-list"></div>
+            <button class="clear-btn" onclick="clearAllLogs()">🗑️ 清空所有记录</button>
+        </div>
+
+        <div class="main-content">
+            <div class="card">
+                <h2>💧 喝噫呢</h2>
+                <div style="font-size: 2.5rem; font-weight: 800; color: var(--text-blue); margin-bottom: 20px;">
+                    <span id="w-count">0</span> <small style="font-size: 1rem;">ml</small>
+                </div>
+                <div class="tile-grid">
+                    <button class="tile" onclick="addWater(250)">+250</button>
+                    <button class="tile" onclick="addWater(500)">+500</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>🌈 何意呢</h2>
+                <div class="tile-grid">
+                    <button class="tile" onclick="showSub('emo', '想想想！')">💡 想想想！</button>
+                    <button class="tile" onclick="showSub('emo', 'no爽！')">🌪️ no爽！</button>
+                    <button class="tile" onclick="quickLog('爽爽爽！', '🕊️')">🕊️ 爽爽爽！</button>
+                    <button class="tile" onclick="quickLog('爆爆爆！', '💥')">💥 爆爆爆！</button>
+                </div>
+                <div id="emo-sub" class="sub-panel">
+                    <div class="tile-grid" id="emo-sub-btns"></div>
+                    <textarea id="emo-note" rows="1" placeholder="备注点什么..."></textarea>
+                    <button class="tile" style="width:100%; margin-top:10px; background: #34c759; color: white;" onclick="commitEmo()">确认记录</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>🚽 嗬....！</h2>
+                <div class="tile-grid">
+                    <button class="tile" onclick="quickLog('🌊 袅袅', '🚽')">🌊 袅袅</button>
+                    <button class="tile" onclick="showSub('drain', '拉粑')">💩 拉粑</button>
+                </div>
+                <div id="drain-sub" class="sub-panel">
+                    <div class="tile-grid">
+                        <button class="tile" onclick="quickLog('💩 拉粑-顺利 ✅', '🚽')">顺利 ✅</button>
+                        <button class="tile" onclick="quickLog('💩 拉粑-没拉出来 ❌', '🚽')">没拉出来 ❌</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>🍱 yummy</h2>
+                <div class="tile-grid">
+                    <button class="tile" onclick="showSub('food', '正餐')">🍚 正餐</button>
+                    <button class="tile" onclick="showSub('food', '零食')">🍰 零食</button>
+                </div>
+                <div id="food-sub" class="sub-panel">
+                    <textarea id="food-note" rows="2" placeholder="吃什么了呢^q^"></textarea>
+                    <button class="tile" style="width:100%; margin-top:10px; background: #34c759; color: white;" onclick="commitFood()">确认记录</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 1. 初始化检查：从本地存储读取数据
+        window.onload = function() {
+            const savedLogs = localStorage.getItem('myLifeLogs');
+            if (savedLogs) document.getElementById('logs').innerHTML = savedLogs;
+            
+            const savedWater = localStorage.getItem('myWaterCount');
+            if (savedWater) document.getElementById('w-count').innerText = savedWater;
+        };
+
+        // 标题滚动
+        let titleText = " 记得提肛... ";
+        setInterval(() => { titleText = titleText.substring(1) + titleText.substring(0, 1); document.title = titleText; }, 500);
+
+        const subData = {
+            '想想想！': ["想要控制", "想要被认可", "想要安全感"],
+            'no爽！': ["冷漠🕶️", "鱿鱼🦑", "孩怕😰", "想爆了🤯", "傲慢(￣_,￣ )"]
+        };
+
+        let currentEmoMain = "";
+        let currentFoodMain = "";
+
+        function showSub(type, category) {
+            document.querySelectorAll('.sub-panel').forEach(p => p.style.display = 'none');
+            const panel = document.getElementById(`${type}-sub`);
+            panel.style.display = 'block';
+            if (type === 'emo') {
+                currentEmoMain = category;
+                const container = document.getElementById('emo-sub-btns');
+                container.innerHTML = '';
+                subData[category].forEach(s => {
+                    container.innerHTML += `<button class="tile" onclick="setSubActive(this)">${s}</button>`;
+                });
+            } else if (type === 'food') {
+                currentFoodMain = category;
+            }
+        }
+
+        function setSubActive(btn) {
+            btn.parentElement.querySelectorAll('.tile').forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
+        }
+
+        function addWater(ml) {
+            const count = document.getElementById('w-count');
+            const newTotal = parseInt(count.innerText) + ml;
+            count.innerText = newTotal;
+            localStorage.setItem('myWaterCount', newTotal); // 存入本地
+            quickLog(`喝水 ${ml}ml`, '💧');
+        }
+
+        function commitEmo() {
+            const selectedSub = document.querySelector('#emo-sub-btns .selected');
+            const note = document.getElementById('emo-note').value;
+            if (!selectedSub) return alert("请选择具体状态");
+            quickLog(`[${currentEmoMain}] ${selectedSub.innerText} ${note ? '('+note+')' : ''}`, '🌈');
+            document.getElementById('emo-sub').style.display = 'none';
+        }
+
+        function commitFood() {
+            const note = document.getElementById('food-note').value;
+            quickLog(`${currentFoodMain}: ${note}`, '🍱');
+            document.getElementById('food-sub').style.display = 'none';
+            document.getElementById('food-note').value = '';
+        }
+
+        function quickLog(text, icon) {
+            const logs = document.getElementById('logs');
+            const time = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+            const item = document.createElement('div');
+            item.className = 'log-item';
+            item.innerHTML = `<div><span class="log-time">${time}</span><br><strong>${icon} ${text}</strong></div>`;
+            logs.prepend(item);
+            
+            // 核心：保存到本地存储
+            localStorage.setItem('myLifeLogs', logs.innerHTML);
+            
+            document.querySelectorAll('.sub-panel').forEach(p => p.style.display = 'none');
+        }
+
+        // 新增：一键清空功能
+        function clearAllLogs() {
+            if (confirm("要清空所有记录吗？清空后不帮你找回哦！")) {
+                localStorage.removeItem('myLifeLogs');
+                localStorage.removeItem('myWaterCount');
+                document.getElementById('logs').innerHTML = "";
+                document.getElementById('w-count').innerText = "0";
+                alert("已清空，继续成为腊八超人吧！");
+            }
+        }
+    </script>
+</body>
+</html>
